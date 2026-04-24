@@ -1,0 +1,169 @@
+%%{init: {'theme':'base','themeVariables':{'fontSize':'15px','primaryColor':'#f5f7ff','primaryBorderColor':'#3b5bdb','lineColor':'#3b5bdb','primaryTextColor':'#111'}}}%%
+erDiagram
+    USER {
+      INT       id PK
+      VARCHAR   username "UNIQUE"
+      VARCHAR   email "UNIQUE"
+      VARCHAR   password_hash
+      VARCHAR   country
+      DATE      birth_date
+      TINYINT   is_active
+      DATETIME  created_at
+    }
+
+    ROLE {
+      INT     id PK
+      VARCHAR code "UNIQUE"
+      VARCHAR name
+    }
+
+    USER_ROLE {
+      INT user_id PK
+      INT role_id PK
+    }
+
+    ANIME {
+      INT       id PK
+      INT       mal_id "UNIQUE"
+      VARCHAR   title
+      VARCHAR   title_english
+      TEXT      synopsis
+      VARCHAR   type
+      VARCHAR   status
+      VARCHAR   source
+      SMALLINT  year
+      SMALLINT  episodes_count
+      DECIMAL   score
+      INT       rank_no
+      INT       popularity
+      INT       members
+      INT       reviews_count
+      DECIMAL   avg_user_rating
+      TINYINT   is_active
+      DATETIME  created_at
+      DATETIME  updated_at
+    }
+
+    STUDIO {
+      INT     id PK
+      VARCHAR name "UNIQUE"
+      VARCHAR country
+    }
+
+    GENRE {
+      INT     id PK
+      VARCHAR name "UNIQUE"
+    }
+
+    ANIME_STUDIO {
+      INT anime_id  PK
+      INT studio_id PK
+    }
+
+    ANIME_GENRE {
+      INT anime_id PK
+      INT genre_id PK
+    }
+
+    SEASON {
+      INT      id PK
+      SMALLINT year
+      ENUM     season_name
+    }
+
+    ANIME_SEASON {
+      INT anime_id  PK
+      INT season_id PK
+    }
+
+    EPISODE {
+      INT       id PK
+      INT       anime_id FK
+      SMALLINT  episode_no
+      VARCHAR   title
+      SMALLINT  duration_min
+      DATE      aired_at
+    }
+
+    RATING {
+      INT      id PK
+      INT      user_id  FK
+      INT      anime_id FK
+      TINYINT  score
+      DATETIME rated_at
+    }
+
+    REVIEW {
+      INT      id PK
+      INT      user_id  FK
+      INT      anime_id FK
+      TEXT     review_text
+      TINYINT  spoiler_flag
+      DATETIME created_at
+    }
+
+    WATCHLIST {
+      INT      id PK
+      INT      user_id  FK
+      INT      anime_id FK
+      ENUM     state
+      TINYINT  priority
+      DATETIME added_at
+    }
+
+    WATCH_HISTORY {
+      BIGINT   id PK
+      INT      user_id    FK
+      INT      episode_id FK
+      DATETIME watched_at
+      INT      progress_sec
+    }
+
+    INGEST_RUN {
+      INT      id PK
+      VARCHAR  source_name
+      DATETIME started_at
+      DATETIME finished_at
+      ENUM     status
+      INT      total_items
+    }
+
+    INGEST_RUN_ITEM {
+      INT      id PK
+      INT      ingest_run_id FK
+      INT      anime_id      FK
+      ENUM     action_type
+      VARCHAR  message
+    }
+
+    ADMIN_AUDIT_LOG {
+      BIGINT   id PK
+      INT      admin_user_id FK
+      VARCHAR  entity_name
+      INT      entity_id
+      ENUM     action_type
+      JSON     old_data
+      JSON     new_data
+      DATETIME created_at
+    }
+
+    USER            ||--o{ USER_ROLE        : atanir
+    ROLE            ||--o{ USER_ROLE        : atanir
+    ANIME           ||--o{ ANIME_GENRE      : kategorize
+    GENRE           ||--o{ ANIME_GENRE      : kategorize
+    ANIME           ||--o{ ANIME_STUDIO     : uretilir
+    STUDIO          ||--o{ ANIME_STUDIO     : uretir
+    ANIME           ||--o{ ANIME_SEASON     : yayinlanir
+    SEASON          ||--o{ ANIME_SEASON     : aitolur
+    ANIME           ||--o{ EPISODE          : sahiptir
+    USER            ||--o{ RATING           : puanlar
+    ANIME           ||--o{ RATING           : puanalir
+    USER            ||--o{ REVIEW           : yazar
+    ANIME           ||--o{ REVIEW           : yorumalir
+    USER            ||--o{ WATCHLIST        : ekler
+    ANIME           ||--o{ WATCHLIST        : listelenir
+    USER            ||--o{ WATCH_HISTORY    : izler
+    EPISODE         ||--o{ WATCH_HISTORY    : izlenir
+    INGEST_RUN      ||--o{ INGEST_RUN_ITEM  : icerir
+    ANIME           |o--o{ INGEST_RUN_ITEM  : etkilenir
+    USER            ||--o{ ADMIN_AUDIT_LOG  : gerceklestirir
