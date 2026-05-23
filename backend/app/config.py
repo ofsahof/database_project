@@ -12,9 +12,6 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 1440
 
-    admin_bootstrap_username: str = "admin"
-    admin_bootstrap_password: str = "Admin123!"
-
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False)
 
 

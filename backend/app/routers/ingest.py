@@ -9,8 +9,7 @@ router = APIRouter(prefix="/admin/ingest", tags=["ingest"])
 
 
 @router.post("")
-def run_ingest(limit: int = Query(default=100, ge=1, le=500),
-               admin=Depends(require_admin)) -> dict:
+def run_ingest(limit: int = Query(default=50, ge=1, le=200), admin=Depends(require_admin)) -> dict:
     return ingest_top_anime(limit=limit)
 
 
@@ -22,7 +21,7 @@ def list_runs(admin=Depends(require_admin)) -> list[dict]:
             SELECT id, source_name, started_at, finished_at, status, total_items
             FROM ingest_runs
             ORDER BY started_at DESC
-            LIMIT 50
+            LIMIT 30
             """
         )
         return cur.fetchall()

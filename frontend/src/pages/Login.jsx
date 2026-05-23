@@ -20,20 +20,20 @@ export default function Login() {
 
   return (
     <div className="auth-card">
-      <h1>Giris Yap</h1>
+      <h1>Giriş yap</h1>
       <form onSubmit={submit} className="stack">
         <div>
-          <label>Kullanici adi</label>
+          <label>Kullanıcı adı</label>
           <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
         </div>
         <div>
-          <label>Sifre</label>
+          <label>Şifre</label>
           <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
         </div>
         {err && <div style={{ color: 'var(--danger)' }}>{err}</div>}
-        <button className="btn" type="submit">Giris</button>
+        <button className="btn" type="submit">Giriş yap</button>
         <div className="muted" style={{ fontSize: 12 }}>
-          Varsayilan admin: <b>admin / Admin123!</b>
+          Varsayılan yönetici: <b>admin / Admin123!</b>
         </div>
       </form>
     </div>

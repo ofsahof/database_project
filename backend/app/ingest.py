@@ -2,50 +2,57 @@ import time
 
 import requests
 
-from .database import get_conn
+from .database import get_cursor
 
 
 JIKAN_URL = "https://api.jikan.moe/v4/top/anime"
 
 
-def _get_or_create(cur, table: str, name_col: str, name: str) -> int:
-    cur.execute(f"SELECT id FROM {table} WHERE {name_col} = %s", (name,))
+def _genre_id(cur, name: str) -> int:
+    cur.execute("SELECT id FROM genres WHERE name = %s", (name,))
     row = cur.fetchone()
     if row:
-        return row[0] if not isinstance(row, dict) else row["id"]
-    cur.execute(f"INSERT INTO {table} ({name_col}) VALUES (%s)", (name,))
+        return row["id"]
+    cur.execute("INSERT INTO genres (name) VALUES (%s)", (name,))
+    return cur.lastrowid
+
+
+def _studio_id(cur, name: str) -> int:
+    cur.execute("SELECT id FROM studios WHERE name = %s", (name,))
+    row = cur.fetchone()
+    if row:
+        return row["id"]
+    cur.execute("INSERT INTO studios (name) VALUES (%s)", (name,))
     return cur.lastrowid
 
 
 def ingest_top_anime(limit: int = 100) -> dict:
+    with get_cursor(commit=True) as cur:
+        cur.execute(
+            "INSERT INTO ingest_runs (source_name, status) VALUES ('jikan_top', 'running')"
+        )
+        run_id = cur.lastrowid
+
     collected = 0
     page = 1
 
-    with get_conn() as conn:
-        cur = conn.cursor()
-        cur.execute(
-            "INSERT INTO ingest_runs (source_name, status) VALUES (%s, 'running')",
-            ("jikan_top",),
-        )
-        run_id = cur.lastrowid
-        conn.commit()
+    try:
+        while collected < limit:
+            resp = requests.get(JIKAN_URL, params={"page": page}, timeout=20)
+            resp.raise_for_status()
+            items = resp.json().get("data", [])
+            if not items:
+                break
 
-        try:
-            while collected < limit:
-                resp = requests.get(JIKAN_URL, params={"page": page}, timeout=20)
-                resp.raise_for_status()
-                data = resp.json().get("data", [])
-                if not data:
-                    break
-
-                for item in data:
+            with get_cursor(commit=True) as cur:
+                for item in items:
                     if collected >= limit:
                         break
 
                     cur.execute(
                         """
                         CALL sp_upsert_anime(
-                            %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+                            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
                         )
                         """,
                         (
@@ -72,21 +79,21 @@ def ingest_top_anime(limit: int = 100) -> dict:
                     row = cur.fetchone()
                     if not row:
                         continue
-                    anime_id = row[0]
+                    anime_id = row["id"]
 
-                    cur.execute("DELETE FROM anime_genres  WHERE anime_id = %s", (anime_id,))
+                    cur.execute("DELETE FROM anime_genres WHERE anime_id = %s", (anime_id,))
                     cur.execute("DELETE FROM anime_studios WHERE anime_id = %s", (anime_id,))
 
                     for g in item.get("genres", []):
-                        gid = _get_or_create(cur, "genres", "name", g["name"])
+                        gid = _genre_id(cur, g["name"])
                         cur.execute(
-                            "INSERT IGNORE INTO anime_genres (anime_id, genre_id) VALUES (%s,%s)",
+                            "INSERT IGNORE INTO anime_genres (anime_id, genre_id) VALUES (%s, %s)",
                             (anime_id, gid),
                         )
                     for s in item.get("studios", []):
-                        sid = _get_or_create(cur, "studios", "name", s["name"])
+                        sid = _studio_id(cur, s["name"])
                         cur.execute(
-                            "INSERT IGNORE INTO anime_studios (anime_id, studio_id) VALUES (%s,%s)",
+                            "INSERT IGNORE INTO anime_studios (anime_id, studio_id) VALUES (%s, %s)",
                             (anime_id, sid),
                         )
 
@@ -95,27 +102,26 @@ def ingest_top_anime(limit: int = 100) -> dict:
                         INSERT INTO ingest_run_items (ingest_run_id, anime_id, action_type, message)
                         VALUES (%s, %s, 'update', %s)
                         """,
-                        (run_id, anime_id, f"page={page}"),
+                        (run_id, anime_id, f"sayfa={page}"),
                     )
                     collected += 1
 
-                conn.commit()
-                page += 1
-                time.sleep(0.4)
+            page += 1
+            time.sleep(0.4)
 
+        with get_cursor(commit=True) as cur:
             cur.execute(
                 """
                 UPDATE ingest_runs
-                SET finished_at = CURRENT_TIMESTAMP,
-                    status = 'success',
-                    total_items = %s
+                SET finished_at = CURRENT_TIMESTAMP, status = 'success', total_items = %s
                 WHERE id = %s
                 """,
                 (collected, run_id),
             )
-            conn.commit()
-        except Exception as exc:
-            conn.rollback()
+        return {"ok": True, "collected": collected, "run_id": run_id}
+
+    except Exception as exc:
+        with get_cursor(commit=True) as cur:
             cur.execute(
                 """
                 UPDATE ingest_runs
@@ -124,7 +130,4 @@ def ingest_top_anime(limit: int = 100) -> dict:
                 """,
                 (run_id,),
             )
-            conn.commit()
-            return {"ok": False, "error": str(exc), "collected": collected}
-
-    return {"ok": True, "collected": collected, "run_id": run_id}
+        return {"ok": False, "error": str(exc), "collected": collected}

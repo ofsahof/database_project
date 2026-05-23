@@ -7,11 +7,11 @@ const DEFAULT_FILTERS = { sort: 'popularity_asc', page: 1, page_size: 20 }
 
 export default function AnimeList() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
-  const [data, setData] = useState({ items: [], total: 0, page: 1, page_size: 20 })
-  const [loading, setLoading] = useState(false)
+  const [data, setData] = useState({ items: [], total: 0 })
   const [genres, setGenres] = useState([])
   const [studios, setStudios] = useState([])
   const [stats, setStats] = useState(null)
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     api.listGenres().then(setGenres).catch(() => {})
@@ -32,47 +32,28 @@ export default function AnimeList() {
   return (
     <>
       {stats?.summary && (
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', marginBottom: 16 }}>
-          <div className="stat"><div className="v">{stats.summary.total_anime || 0}</div><div className="k">Toplam anime</div></div>
-          <div className="stat"><div className="v">{stats.summary.active_anime || 0}</div><div className="k">Aktif</div></div>
-          <div className="stat"><div className="v">{stats.summary.avg_score || 0}</div><div className="k">Ortalama puan</div></div>
-          <div className="stat"><div className="v">{stats.summary.max_score || 0}</div><div className="k">En yuksek puan</div></div>
-          <div className="stat"><div className="v">{(stats.summary.total_members || 0).toLocaleString()}</div><div className="k">Toplam uye</div></div>
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', marginBottom: 16 }}>
+          <div className="stat"><div className="v">{stats.summary.total_anime}</div><div className="k">Toplam anime</div></div>
+          <div className="stat"><div className="v">{stats.summary.active_anime}</div><div className="k">Aktif kayıt</div></div>
+          <div className="stat"><div className="v">{stats.summary.avg_score}</div><div className="k">Ortalama puan</div></div>
         </div>
       )}
 
-      <FilterPanel
-        filters={filters}
-        setFilters={setFilters}
-        genres={genres}
-        studios={studios}
-        onReset={() => setFilters(DEFAULT_FILTERS)}
-      />
+      <FilterPanel filters={filters} setFilters={setFilters} genres={genres} studios={studios}
+        onReset={() => setFilters(DEFAULT_FILTERS)} />
 
-      <div className="row" style={{ marginBottom: 12 }}>
-        <div className="muted">{data.total} sonuc</div>
+      {loading && <p className="muted">Yükleniyor...</p>}
+      {!loading && data.items.length === 0 && <p className="muted">Kayıt bulunamadı.</p>}
+      <div className="grid cards">
+        {data.items.map((a) => <AnimeCard key={a.id} anime={a} />)}
       </div>
 
-      {loading ? (
-        <div className="muted">Yukleniyor...</div>
-      ) : data.items.length === 0 ? (
-        <div className="muted">Hic sonuc bulunamadi.</div>
-      ) : (
-        <div className="grid cards">
-          {data.items.map((a) => <AnimeCard key={a.id} anime={a} />)}
-        </div>
-      )}
-
-      <div className="pagination">
-        <button className="btn secondary" disabled={filters.page <= 1}
-          onClick={() => setFilters({ ...filters, page: filters.page - 1 })}>
-          Onceki
-        </button>
-        <span className="btn ghost">{filters.page} / {totalPages}</span>
-        <button className="btn secondary" disabled={filters.page >= totalPages}
-          onClick={() => setFilters({ ...filters, page: filters.page + 1 })}>
-          Sonraki
-        </button>
+      <div className="row" style={{ marginTop: 16, justifyContent: 'center' }}>
+        <button className="btn ghost" disabled={filters.page <= 1}
+          onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))}>Önceki</button>
+        <span className="muted">Sayfa {filters.page} / {totalPages}</span>
+        <button className="btn ghost" disabled={filters.page >= totalPages}
+          onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))}>Sonraki</button>
       </div>
     </>
   )

@@ -22,20 +22,20 @@ export default function App() {
       <nav className="navbar">
         <div className="brand">AnimeDB</div>
         <div className="links">
-          <NavLink to="/" end>Kesfet</NavLink>
-          {user && <NavLink to="/watchlist">Listem</NavLink>}
-          {user?.isAdmin && <NavLink to="/admin">Admin</NavLink>}
+          <NavLink to="/" end>Keşfet</NavLink>
+          {user && <NavLink to="/watchlist">İzleme listem</NavLink>}
+          {user?.isAdmin && <NavLink to="/admin">Yönetim</NavLink>}
         </div>
         <div className="row">
           {user ? (
             <>
               <span className="muted">Merhaba, <b>{user.username}</b></span>
-              <button className="btn ghost" onClick={logout}>Cikis</button>
+              <button className="btn ghost" onClick={logout}>Çıkış</button>
             </>
           ) : (
             <>
-              <NavLink to="/login" className="btn ghost">Giris</NavLink>
-              <NavLink to="/register" className="btn">Kayit Ol</NavLink>
+              <NavLink to="/login" className="btn ghost">Giriş</NavLink>
+              <NavLink to="/register" className="btn">Kayıt ol</NavLink>
             </>
           )}
         </div>

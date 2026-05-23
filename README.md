@@ -1,184 +1,94 @@
-# AnimeDB - Veritabani Yonetimi Dersi Projesi
+# AnimeDB — Veritabanı Yönetimi Ders Projesi
 
-MySQL + FastAPI + React ile gelistirilmis, gelismis filtreleme, kullanici etkilesimi ve admin panelli bir anime sitesi. Proje, veritabani yonetimi dersinde SQL'in neredeyse tum ogelerini pratik etmek icin tasarlandi.
+MySQL seması + FastAPI (ham SQL) + React. Semadaki tablolar uygulamada kullanılır; kod yazımı sade tutulmuştur (`get_cursor` + `cur.execute("SELECT ...")`).
 
-## Ozellikler
+## Hızlı başlangıç
 
-### Kullanici Tarafi
-- Anime listeleme, sayfalama, detay sayfasi
-- Gelismis filtreleme: tur, studyo, format, durum, yil araligi, puan araligi, serbest metin arama
-- Siralama: populerlik, puan, uye sayisi, yorum sayisi, tarih
-- Kullanici kaydi, giris (JWT)
-- Puanlama, yorum yapma, watchlist yonetimi
-- Kisisel istatistikler
-
-### Admin Paneli
-- Anime ekle / duzenle / pasif yap / geri al / kalici sil
-- Tur ve studyo yonetimi
-- Jikan API'den tek tikla veri cekme (ingest job)
-- Audit log (tum admin islemleri tablolu olarak loglaniyor)
-
-### Veritabani
-- 15+ tablo, FK'ler ile normalize edilmis sema
-- 1-1, 1-N, N-N iliski tipleri
-- VIEW, TRIGGER, STORED PROCEDURE, FUNCTION
-- CHECK, UNIQUE, FULLTEXT, composite indexler
-- Soft delete, audit log, ingest tracking
-
-## SQL Konu Haritasi
-Asagidaki SQL ozellikleri projede aktif olarak kullanilir:
-
-- DDL: `CREATE/ALTER/DROP`, `PRIMARY KEY`, `FOREIGN KEY`, `UNIQUE`, `CHECK`, `DEFAULT`, `NOT NULL`
-- DML: `INSERT`, `UPDATE`, `DELETE`, `INSERT ... ON DUPLICATE KEY UPDATE`
-- JOIN turleri: `INNER`, `LEFT`, self-join
-- Aggregate: `COUNT/SUM/AVG/MIN/MAX`, `GROUP BY`, `HAVING`
-- Subquery: correlated + non-correlated, `EXISTS`
-- CTE: `WITH` ile okunabilir analizler
-- Window functions: `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `LAG`
-- Set: `UNION`
-- VIEW (`v_anime_card`, `v_popular_anime`, `v_user_stats`)
-- Stored Procedure (`sp_upsert_anime`)
-- Stored Function (`fn_normalized_score`)
-- Trigger (rating ve review sayaclarini tutar)
-- Transaction (admin CRUD + ingest)
-- Indexing (composite + fulltext) ve `EXPLAIN`
-
-Ornek sorgular: [`db/queries.sql`](db/queries.sql)
-
-## Klasor Yapisi
-
-```
-database_proje/
-  docker-compose.yml
-  README.md
-  main.py                 # Eski, tek dosyalik CSV data fetcher (opsiyonel)
-  anime_verileri.csv      # Eski ornek CSV
-  db/
-    schema.sql            # Tum tablolar, view, trigger, procedure, function
-    seed.sql              # Temel roller ve turler
-    queries.sql           # 20+ ornek SQL sorgusu
-  backend/                # FastAPI + raw SQL
-    Dockerfile
-    requirements.txt
-    .env.example
-    app/
-      main.py
-      config.py
-      database.py
-      security.py
-      schemas.py
-      deps.py
-      ingest.py
-      routers/
-        auth.py
-        anime.py
-        user.py
-        admin.py
-        ingest.py
-  frontend/               # React + Vite
-    Dockerfile
-    package.json
-    vite.config.js
-    index.html
-    src/
-      main.jsx
-      App.jsx
-      api.js
-      styles.css
-      pages/
-        AnimeList.jsx
-        AnimeDetail.jsx
-        Login.jsx
-        Register.jsx
-        Watchlist.jsx
-        Admin.jsx
-      components/
-        FilterPanel.jsx
-        AnimeCard.jsx
-```
-
-## Calistirma
-
-### Gereksinimler
-- Docker Desktop
-- Docker Compose v2
-
-### Ilk Kurulum
 ```bash
 docker compose up -d --build
 ```
 
-Servisler:
-- MySQL: `localhost:3307`
-- Backend API: <http://localhost:8000> (Swagger: <http://localhost:8000/docs>)
-- Frontend: <http://localhost:5173>
+| Servis | Adres |
+|--------|--------|
+| Frontend | http://localhost:5173 |
+| API | http://localhost:8000/docs |
+| **Adminer (MySQL panel)** | **http://localhost:8080** |
+| MySQL (dış bağlantı) | localhost:3307 |
 
-Ilk acilista `db/schema.sql` ve `db/seed.sql` otomatik yuklenir. Backend ayaga kalkinca `admin` kullanicisinin varligini garanti altina alir.
+**Giriş:** `admin` / `Admin123!` — `testuser` / `User123!`
 
-### Varsayilan Kullanicilar
-| Rol   | Kullanici | Sifre       |
-|-------|-----------|-------------|
-| Admin | admin     | Admin123!   |
+Seed sıfırlama: `docker compose down -v` sonra tekrar `up`.
 
-### Ilk Veri Cekme (Ingest)
-1. `admin` ile giris yap.
-2. Admin paneline git.
-3. "Veri Cekme" bolumunden limit (orn. 100) belirle ve "Ingest Calistir" butonuna bas.
-4. Jikan API'den 100 anime, tur ve studyo verisi cekilir; tekrar calistirildiginda upsert yapilir.
+---
 
-Alternatif olarak swagger uzerinden `POST /admin/ingest?limit=100` cagrisi yapilabilir.
+## Dokümantasyon indeksi
 
-## Mimariye Kus Bakisi
+### Ders teslimi (mevcut)
+| Dosya | İçerik |
+|-------|--------|
+| [docs/01-veri-gereksinimleri.md](docs/01-veri-gereksinimleri.md) | Aşama 1 — veri gereksinimleri |
+| [docs/02-er-diyagrami.md](docs/02-er-diyagrami.md) | Aşama 2 — ER diyagramı |
 
-```
-React (Vite)  ->  FastAPI  ->  MySQL 8 (Docker)
-                      |
-                      +--> Jikan API (ingest)
-```
+### Sunum ve demo
+| Dosya | İçerik |
+|-------|--------|
+| [docs/sunum/AnimeDB-sunum.md](docs/sunum/AnimeDB-sunum.md) | ~10 slayt Marp sunumu (PDF’e export) |
+| [docs/assets/README.md](docs/assets/README.md) | Ekran görüntüsü checklist |
+| [docs/03-mysql-panel-tanitim.md](docs/03-mysql-panel-tanitim.md) | Adminer web panel + alternatif araçlar |
+| [docs/04-demo-senaryosu.md](docs/04-demo-senaryosu.md) | Sunum günü 12 dk akış |
 
-- Backend, SQL'in ders kapsaminda gosterilebilmesi icin bilerek **ORM yerine raw SQL** kullanir (`mysql-connector-python`).
-- Trigger'lar, rating/review eklendikce `anime.avg_user_rating` ve `anime.reviews_count` alanlarini otomatik gunceller.
-- Ingest islemi, `sp_upsert_anime` stored procedure'u uzerinden calisir; bu sayede upsert mantigi tek bir SQL objesinde toplanir.
+### Teknik hakimiyet
+| Dosya | İçerik |
+|-------|--------|
+| [docs/05-proje-teknik-ozet.md](docs/05-proje-teknik-ozet.md) | Tek sayfa proje özeti |
+| [docs/06-sql-rehberi.md](docs/06-sql-rehberi.md) | Tablolar, VIEW, TRIGGER, queries |
+| [docs/07-backend-rehberi.md](docs/07-backend-rehberi.md) | FastAPI router’lar ve SQL |
+| [docs/08-frontend-rehberi.md](docs/08-frontend-rehberi.md) | React sayfaları ve API |
+| [docs/09-hoca-sorulari-cevaplar.md](docs/09-hoca-sorulari-cevaplar.md) | Olası soru-cevaplar |
+| [docs/10-calisma-plani.md](docs/10-calisma-plani.md) | 3 günlük çalışma planı |
 
-## Gelistirme Ipuclari
+### Veritabanı dosyaları
+| Dosya | İçerik |
+|-------|--------|
+| [db/schema.sql](db/schema.sql) | DDL, VIEW, TRIGGER, PROCEDURE, FUNCTION |
+| [db/seed.sql](db/seed.sql) | Örnek veriler |
+| [db/queries.sql](db/queries.sql) | 15 örnek SQL sorgusu |
 
-### Backend'i lokal olarak calistirmak (Docker olmadan)
+---
+
+## Marp sunumu PDF
+
+VS Code: **Marp for VS Code** → `docs/sunum/AnimeDB-sunum.md` → Export PDF
+
 ```bash
-cd backend
-python -m venv .venv
-.venv\Scripts\activate     # Windows
-pip install -r requirements.txt
-copy .env.example .env
-uvicorn app.main:app --reload
-```
-> Bu senaryoda `MYSQL_HOST=localhost` ve `MYSQL_PORT=3307` yapmayi unutma.
-
-### Frontend'i lokal olarak calistirmak
-```bash
-cd frontend
-npm install
-npm run dev
+npx @marp-team/marp-cli docs/sunum/AnimeDB-sunum.md --pdf -o docs/sunum/AnimeDB-sunum.pdf
 ```
 
-### SQL'i elle calistirmak
-MySQL istemcisinden:
-```bash
-docker exec -it anime_mysql mysql -uanimeapp -panimeapp anime_db
+Kapak slaytında ad-soyad ve öğrenci numaranızı güncelleyin.
+
+---
+
+## Semadaki tablolar → kullanım
+
+| Tablo / Obje | Kullanım |
+|--------------|----------|
+| users, roles, user_roles | Kayıt, giriş, admin |
+| anime + junction + studios, genres | Liste, detay, admin |
+| seasons, episodes | Detay, admin |
+| ratings, reviews, watchlist | Kullanıcı etkileşimi |
+| watch_history | API (arayüzde yok) |
+| ingest_*, admin_audit_logs | Admin, ingest |
+| VIEW, TRIGGER, PROCEDURE, FUNCTION | Şema + API |
+
+---
+
+## Klasör yapısı
+
 ```
-Ardindan `db/queries.sql` icindeki ornekleri sira ile calistirabilirsin.
-
-## API Ozeti (secili endpointler)
-- `POST /auth/register`, `POST /auth/login`
-- `GET  /anime` - filtre + sort + pagination
-- `GET  /anime/{id}` - detay + yorumlar
-- `GET  /anime/meta/{genres|studios|stats}`
-- `GET/POST/DELETE /me/watchlist`
-- `POST /me/ratings`, `POST /me/reviews`, `GET /me/stats`
-- `POST/PUT/DELETE /admin/anime/...`
-- `POST/DELETE /admin/genres/...`, `/admin/studios/...`
-- `POST /admin/ingest?limit=N`
-- `GET  /admin/audit-logs`
-
-## Notlar
-- Production ortami icin `JWT_SECRET` degistirilmeli, CORS sikilastirilmali ve admin parolasi env uzerinden yonetilmelidir.
-- `mysql_data` volume'u silinmeden sema degismez; semayi yeniden yuklemek icin `docker compose down -v` kullan.
+database_project/
+  docker-compose.yml
+  db/
+  backend/app/
+  frontend/src/
+  docs/
+```

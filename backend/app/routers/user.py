@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from ..database import get_cursor
 from ..deps import get_current_user
-from ..schemas import RatingIn, ReviewIn, WatchlistIn
+from ..schemas import RatingIn, ReviewIn, WatchHistoryIn, WatchlistIn
 
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -96,3 +96,40 @@ def my_stats(user: dict = Depends(get_current_user)) -> dict:
     with get_cursor() as cur:
         cur.execute("SELECT * FROM v_user_stats WHERE user_id = %s", (user["id"],))
         return cur.fetchone() or {}
+
+
+@router.get("/history")
+def watch_history(user: dict = Depends(get_current_user)) -> list[dict]:
+    with get_cursor() as cur:
+        cur.execute(
+            """
+            SELECT h.id, h.watched_at, h.progress_sec,
+                   e.episode_no, e.title AS episode_title,
+                   a.id AS anime_id, a.title AS anime_title
+            FROM watch_history h
+            JOIN episodes e ON e.id = h.episode_id
+            JOIN anime a ON a.id = e.anime_id
+            WHERE h.user_id = %s
+            ORDER BY h.watched_at DESC
+            LIMIT 50
+            """,
+            (user["id"],),
+        )
+        return cur.fetchall()
+
+
+@router.post("/history")
+def log_watch(payload: WatchHistoryIn, user: dict = Depends(get_current_user)) -> dict:
+    with get_cursor(commit=True) as cur:
+        cur.execute("SELECT id FROM episodes WHERE id = %s", (payload.episode_id,))
+        if not cur.fetchone():
+            raise HTTPException(status_code=404, detail="Bolum bulunamadi")
+
+        cur.execute(
+            """
+            INSERT INTO watch_history (user_id, episode_id, progress_sec)
+            VALUES (%s, %s, %s)
+            """,
+            (user["id"], payload.episode_id, payload.progress_sec),
+        )
+    return {"ok": True}

@@ -14,14 +14,13 @@ Bu doküman, Aşama 1 Veri Gereksinimleri çalışmasında tanımlanan varlık v
 
 ---
 
-## 1.1 Render Edilmiş ER Diyagramı (Genel Görünüm)
+## 1.1 ER Diyagramı (Genel Görünüm)
 
-Aşağıdaki görsel, bu dokümandaki Mermaid kaynağından (`docs/er-diagram.mmd`) Kroki.io üzerinden otomatik render edilmiş halidir. Yüksek çözünürlüklü PNG ve vektörel SVG çıktıları da `docs/` klasöründe yer alır.
+Crow's Foot ER diyagramının PNG ve SVG çıktıları aşağıdadır.
 
 ![AnimeDB ER Diyagramı](er-diagram.png)
 
-> Vektörel (yakınlaştırılabilir) sürüm için: [`er-diagram.svg`](er-diagram.svg)
-> Yeniden üretmek için: `python scripts/render_er.py`
+> Vektörel (yakınlaştırılabilir) sürüm: [`er-diagram.svg`](er-diagram.svg)
 
 ---
 
@@ -78,7 +77,7 @@ erDiagram
     USER           ||--o{ ADMIN_AUDIT_LOG  : "gerceklestirir"
 ```
 
-> **Not.** Yukarıdaki diyagram Markdown önizleyicilerde (GitHub, VS Code Mermaid eklentisi, Cursor) otomatik olarak görsel şemaya dönüştürülür. PDF teslimi için diyagram `https://mermaid.live` üzerinden SVG/PNG olarak dışa aktarılıp rapora eklenmelidir.
+> **Not.** Yukarıdaki diyagram Markdown önizleyicilerde (GitHub, VS Code Mermaid eklentisi) otomatik olarak görsel şemaya dönüştürülür. PDF teslimi için diyagram https://mermaid.live üzerinden SVG/PNG olarak dışa aktarılıp rapora eklenmelidir.
 
 ---
 
@@ -478,7 +477,7 @@ Her varlık için; nitelik adı, veri tipi, anahtar/kısıt rolü ve kısa açı
 
 Teslim için yalnızca Markdown yerine görsel bir PDF/PNG de istenirse:
 
-1. `docs/02-er-diyagrami.md` dosyasını Cursor / VS Code'da açın, Mermaid önizlemesini etkinleştirin → PDF olarak yazdırın.
+1. `docs/02-er-diyagrami.md` dosyasını VS Code'da açın, Mermaid önizlemesini etkinleştirin → PDF olarak yazdırın.
 2. Alternatif: Mermaid blokunu https://mermaid.live adresine yapıştırıp **SVG / PNG** olarak dışa aktarın ve proje raporuna (Aşama 4) ekleyin.
 
 ---

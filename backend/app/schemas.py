@@ -25,7 +25,7 @@ class AnimeIn(BaseModel):
     title: str
     title_english: Optional[str] = None
     synopsis: Optional[str] = None
-    type: Optional[str] = None
+    type: Optional[str] = "TV"
     status: Optional[str] = None
     source: Optional[str] = None
     year: Optional[int] = None
@@ -34,26 +34,13 @@ class AnimeIn(BaseModel):
     rank_no: Optional[int] = None
     popularity: Optional[int] = None
     members: Optional[int] = 0
+    mal_id: Optional[int] = None
     genre_ids: list[int] = []
     studio_ids: list[int] = []
 
 
-class AnimeUpdate(BaseModel):
-    title: Optional[str] = None
-    title_english: Optional[str] = None
-    synopsis: Optional[str] = None
-    type: Optional[str] = None
-    status: Optional[str] = None
-    source: Optional[str] = None
-    year: Optional[int] = None
-    episodes_count: Optional[int] = None
-    score: Optional[float] = None
-    rank_no: Optional[int] = None
-    popularity: Optional[int] = None
-    members: Optional[int] = None
+class AnimeUpdate(AnimeIn):
     is_active: Optional[bool] = None
-    genre_ids: Optional[list[int]] = None
-    studio_ids: Optional[list[int]] = None
 
 
 class GenreIn(BaseModel):
@@ -63,6 +50,13 @@ class GenreIn(BaseModel):
 class StudioIn(BaseModel):
     name: str
     country: Optional[str] = None
+
+
+class EpisodeIn(BaseModel):
+    anime_id: int
+    episode_no: int
+    title: Optional[str] = None
+    duration_min: Optional[int] = None
 
 
 class RatingIn(BaseModel):
@@ -80,3 +74,8 @@ class WatchlistIn(BaseModel):
     anime_id: int
     state: str = "plan_to_watch"
     priority: int = Field(default=3, ge=1, le=5)
+
+
+class WatchHistoryIn(BaseModel):
+    episode_id: int
+    progress_sec: int = 0

@@ -113,7 +113,15 @@ def list_anime(
 @router.get("/{anime_id}")
 def get_anime(anime_id: int) -> dict:
     with get_cursor() as cur:
-        cur.execute("SELECT * FROM anime WHERE id = %s", (anime_id,))
+        cur.execute(
+            """
+            SELECT id, mal_id, title, title_english, synopsis, type, status, source,
+                   year, episodes_count, score, avg_user_rating, rank_no, popularity,
+                   members, favorites_count, reviews_count, is_active, created_at, updated_at
+            FROM anime WHERE id = %s
+            """,
+            (anime_id,),
+        )
         anime = cur.fetchone()
         if not anime:
             raise HTTPException(status_code=404, detail="Anime not found")
@@ -152,9 +160,34 @@ def get_anime(anime_id: int) -> dict:
         )
         reviews = cur.fetchall()
 
+        cur.execute(
+            """
+            SELECT e.id, e.episode_no, e.title, e.duration_min, e.aired_at
+            FROM episodes e
+            WHERE e.anime_id = %s
+            ORDER BY e.episode_no
+            """,
+            (anime_id,),
+        )
+        episodes = cur.fetchall()
+
+        cur.execute(
+            """
+            SELECT s.id, s.year, s.season_name
+            FROM seasons s
+            JOIN anime_seasons ans ON ans.season_id = s.id
+            WHERE ans.anime_id = %s
+            ORDER BY s.year, s.season_name
+            """,
+            (anime_id,),
+        )
+        seasons = cur.fetchall()
+
     anime["genres"] = genres
     anime["studios"] = studios
     anime["reviews"] = reviews
+    anime["episodes"] = episodes
+    anime["seasons"] = seasons
     return anime
 
 
@@ -172,17 +205,22 @@ def list_studios() -> list[dict]:
         return cur.fetchall()
 
 
+@router.get("/popular")
+def popular_anime(limit: int = 10) -> list[dict]:
+    """v_popular_anime view kullanir."""
+    with get_cursor() as cur:
+        cur.execute("SELECT * FROM v_popular_anime LIMIT %s", (limit,))
+        return cur.fetchall()
+
+
 @router.get("/meta/stats")
 def stats() -> dict:
     with get_cursor() as cur:
         cur.execute(
             """
-            SELECT
-                COUNT(*) AS total_anime,
-                SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active_anime,
-                ROUND(AVG(score), 2) AS avg_score,
-                MAX(score) AS max_score,
-                SUM(members) AS total_members
+            SELECT COUNT(*) AS total_anime,
+                   SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active_anime,
+                   ROUND(AVG(score), 2) AS avg_score
             FROM anime
             """
         )
@@ -190,14 +228,16 @@ def stats() -> dict:
 
         cur.execute(
             """
-            SELECT g.name, COUNT(*) AS total
-            FROM genres g
-            JOIN anime_genres ag ON ag.genre_id = g.id
-            GROUP BY g.name
-            ORDER BY total DESC
-            LIMIT 10
+            SELECT title, score, members,
+                   fn_normalized_score(score, members) AS normalized_score
+            FROM anime
+            WHERE is_active = 1
+            ORDER BY normalized_score DESC
+            LIMIT 5
             """
         )
-        top_genres = cur.fetchall()
+        top_normalized = cur.fetchall()
 
-    return {"summary": summary, "top_genres": top_genres}
+    return {"summary": summary, "top_normalized": top_normalized}
+
+
